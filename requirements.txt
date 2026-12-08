@@ -1,0 +1,11 @@
+connected_components_3d==4.0.0
+matplotlib==3.11.2
+monai==1.6.0
+nibabel==5.5.0
+numpy==2.5.5
+pydicom==3.0.2
+rich==15.0.0
+scipy==1.18.1
+skimage==0.0
+torch==2.6.0
+totalsegmentator==2.18.0

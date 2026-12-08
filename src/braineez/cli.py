@@ -261,7 +261,7 @@ def process_job(job: Job, out_root: str, viz_root: str | None, params: dict, pha
     scan_out = Path(out_root) / job.id
     scan_out.mkdir(parents=True, exist_ok=True)
     try:
-        from src.BrainSegmentor import BrainSegmentor  # lazy: keeps parent light
+        from BrainSegmentor import BrainSegmentor  # lazy: keeps parent light
 
         ns = argparse.Namespace(
             input=(job.pet, job.ct),  # BrainSegmentor unpacks: PET, CT = args.input
@@ -466,6 +466,3 @@ def main() -> int:
     console.print(f"Summary CSV: {summary}")
     return 1 if fail else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

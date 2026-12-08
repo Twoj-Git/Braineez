@@ -1,19 +1,49 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "braineez"
-version = "0.0.1"
-authors = [
-  { name="Gautier Henique", email="gautier.henique@curie.fr" },
-]
-description = "A small example package"
+version = "0.1.0"
+description = "Automatic brain segmentation and QC on PET images (thresholding + morphology)."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11,<3.14"         
+license = "MIT"                           
+license-files = ["LICENSE"]
+authors = [{ name = "Gautier Henique", email = "gautier.henique@curie.fr" }]
+keywords = ["PET", "brain", "segmentation", "SUV", "radiomics", "nifti", "dicom"]
 classifiers = [
     "Programming Language :: Python :: 3",
-    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
-license = "MIT"
-license-files = ["LICEN[CS]E*"]
+
+# Abstract, loose ranges: what your code needs to RUN. Not exact pins.
+# (Lower bounds below are placeholders: set them to the oldest versions you tested.)
+# torch/torchvision are deliberately absent: lionz pins them exactly and brings them in.
+dependencies = [
+    "TotalSegmentator>=2.5.0", #Pulls Torch and Torchvision if need be  
+    "connected-components-3d>=4.0",
+    "matplotlib>=3.8",
+    "monai>=1.4",                  
+    "nibabel>=5.2",
+    "numpy>=2.0",
+    "pydicom>=3.0.2",
+    "rich>=13",
+    "scipy>=1.11",
+    "scikit-image>=0.22",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "build", "twine"]
+
+# Installs a `braineez` command on the user's PATH -> calls braineez/cli.py: main()
+[project.scripts]
+braineez = "braineez.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/pypa/sampleproject"
-Issues = "https://github.com/pypa/sampleproject/issues"
+Homepage = "https://github.com/<you>/Braineez"
+Issues = "https://github.com/<you>/Braineez/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]

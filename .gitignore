@@ -1,0 +1,16 @@
+.git
+__pycache__/
+dist/
+*.pyc
+.venv/
+.idea/
+.vscode/
+*.nii
+*.nii.gz
+*.dcm
+output/
+*Dockerfile
+*.dockerignore
+*.toml
+test/
+*.egg-info

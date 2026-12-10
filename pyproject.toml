@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "braineez"
-version = "0.1.7"
+version = "0.2.0"
 description = "Automatic brain segmentation and QC on PET images (thresholding + morphology)."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"         
@@ -30,6 +30,7 @@ dependencies = [
     "rich>=13",
     "scipy>=1.11",
     "scikit-image>=0.22",
+    "beautifulsoup4>=4.15.0",
 ]
 
 [project.optional-dependencies]
@@ -45,3 +46,6 @@ Issues = "https://github.com/Twoj-Git/Braineez/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"braineez.aesthetic" = ["fig/*.html"]

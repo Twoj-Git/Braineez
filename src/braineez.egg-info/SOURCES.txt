@@ -18,3 +18,6 @@ src/braineez.egg-info/dependency_links.txt
 src/braineez.egg-info/entry_points.txt
 src/braineez.egg-info/requires.txt
 src/braineez.egg-info/top_level.txt
+src/braineez/aesthetic/__init__.py
+src/braineez/aesthetic/logo.py
+src/braineez/aesthetic/fig/cli_banner.html

@@ -61,7 +61,7 @@ def BrainSegmentor(args):
 
     #QC PET vs CT / FOV / Location / Is the heart segmented ? 
     qc = merge_brain_masks(suv_pet_brain, totalsegmentator_mask, QCConfig())
-    print(qc.status, qc.source, qc.flags)
+    # print(qc.status, qc.source, qc.flags)
 
     final_mask = qc.mask                      # Nifti1Image on PET grid
     pet_mask = np.asanyarray(final_mask.dataobj).astype(np.uint8)  # reuse for viz + radiomics
@@ -72,7 +72,7 @@ def BrainSegmentor(args):
 
     # Visualisation 
     if figure_path:
-        
+
         visu_dict = {"PET":from_numpy(pet).unsqueeze(0),"MASK":from_numpy(pet_mask).unsqueeze(0)}
         keys=visu_dict.keys()
         pet_max = 10

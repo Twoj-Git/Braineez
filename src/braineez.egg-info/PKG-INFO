@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: braineez
-Version: 0.1.7
+Version: 0.2.0
 Summary: Automatic brain segmentation and QC on PET images (thresholding + morphology).
 Author-email: Gautier Henique <gautier.henique@curie.fr>
 License-Expression: MIT
@@ -23,6 +23,7 @@ Requires-Dist: pydicom>=3.0.2
 Requires-Dist: rich>=13
 Requires-Dist: scipy>=1.11
 Requires-Dist: scikit-image>=0.22
+Requires-Dist: beautifulsoup4>=4.15.0
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
 Requires-Dist: build; extra == "dev"

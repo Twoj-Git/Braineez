@@ -43,13 +43,7 @@ SUMMARY_COLUMNS = ["ID", "PET_PATH", "CT_PATH", "QC_STATUS", "QC_SOURCE", "QC_FL
                    "QC_BRAIN", "BRAIN_CROPPED", "BRAIN_VOLUME",
                    "SUV_MEAN_BRAIN","ERROR"]
 
-# --------------------------------------------------------------------------- #
-# Aesthetic
-# --------------------------------------------------------------------------- #
 
-def print_logo():
-
-   os.system('bash ./logo.bash')
 
 # --------------------------------------------------------------------------- #
 # Discovery
@@ -406,7 +400,8 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
 
-    # :)
+
+    from braineez.aesthetic.logo import print_logo
     print_logo()
 
     if not (args.pet or args.ct or args.input or args.list_file):

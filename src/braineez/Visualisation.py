@@ -133,12 +133,12 @@ def plot_mips(views, spacing, alpha=0.35, mask_color=(1.0, 0.1, 0.1),
     ratios = [(extents[v][1] - extents[v][0]) / z_mm for v, _ in panels]   # width / height
 
     # Figure size from physical proportions, capped to max_width (head-only FOVs are wide)
-    extra = 2.0 + 0.45 * (len(panels) - 1)          # y labels + colorbar + inter-panel gaps
+    extra = 2.5 + 0.45 * (len(panels) - 1)          # y labels + colorbar + inter-panel gaps
     h = fig_height
     if sum(ratios) * h + extra > max_width:
         h = (max_width - extra) / sum(ratios)
     fig, axes = plt.subplots(
-        1, len(panels), figsize=(sum(ratios) * h + extra, h + 1.2), sharey=True,
+        1, len(panels), figsize=(sum(ratios) * h + extra, h + 2.5), sharey=True,
         gridspec_kw={"width_ratios": ratios}, layout="constrained")
     fig.set_facecolor("white")
 

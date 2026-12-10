@@ -12,6 +12,12 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import nibabel as nib
 
+import warnings
+
+# Suppress specific UserWarnings or DeprecationWarnings from MONAI/NiBabel
+warnings.filterwarnings("ignore", category=FutureWarning, module="torch.jit.interface")
+warnings.filterwarnings("ignore", category=FutureWarning, module="torch")
+
 ROI_SUBSET = ("heart", "brain", "skull")  # labels 51 / 90 / 91
 
 

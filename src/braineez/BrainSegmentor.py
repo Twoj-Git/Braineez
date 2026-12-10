@@ -71,18 +71,19 @@ def BrainSegmentor(args):
     nib.save(final_mask, out_brain_path)
 
     # Visualisation 
-    visu_dict = {"PET":from_numpy(pet).unsqueeze(0),"MASK":from_numpy(pet_mask).unsqueeze(0)}
-    keys=visu_dict.keys()
-    pet_max = 10
-    visu_transfo =  _get__visu_transfo(keys,pet_max)
-    y = visu_transfo(visu_dict)
-    y = _get_views(y)
+    if figure_path:
+        
+        visu_dict = {"PET":from_numpy(pet).unsqueeze(0),"MASK":from_numpy(pet_mask).unsqueeze(0)}
+        keys=visu_dict.keys()
+        pet_max = 10
+        visu_transfo =  _get__visu_transfo(keys,pet_max)
+        y = visu_transfo(visu_dict)
+        y = _get_views(y)
 
-
-    fig = plot_mips(y, spacing=tuple(spacing), pet_display_max=8.0,
-                suptitle=f"QC: {qc.status} ({qc.source})")
-    fig.savefig(os.path.join(figure_path, "figure.png"), dpi=300)
-    plt.close(fig)
+        fig = plot_mips(y, spacing=tuple(spacing), pet_display_max=8.0,
+                    suptitle=f"QC: {qc.status} ({qc.source})")
+        fig.savefig(os.path.join(figure_path, "figure.png"), dpi=300)
+        plt.close(fig)
 
 
     #Radiomics 

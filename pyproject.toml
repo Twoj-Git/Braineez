@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "braineez"
-version = "0.1.0"
+version = "0.1.7"
 description = "Automatic brain segmentation and QC on PET images (thresholding + morphology)."
 readme = "README.md"
-requires-python = ">=3.11,<3.14"         
+requires-python = ">=3.10,<3.14"         
 license = "MIT"                           
 license-files = ["LICENSE"]
 authors = [{ name = "Gautier Henique", email = "gautier.henique@curie.fr" }]
@@ -18,11 +18,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 
-# Abstract, loose ranges: what your code needs to RUN. Not exact pins.
-# (Lower bounds below are placeholders: set them to the oldest versions you tested.)
-# torch/torchvision are deliberately absent: lionz pins them exactly and brings them in.
+# torch/torchvision are deliberately absent: 
 dependencies = [
-    "TotalSegmentator>=2.5.0", #Pulls Torch and Torchvision if need be  
+    "TotalSegmentator<3", 
     "connected-components-3d>=4.0",
     "matplotlib>=3.8",
     "monai>=1.4",                  
@@ -42,8 +40,8 @@ dev = ["pytest", "build", "twine"]
 braineez = "braineez.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/<you>/Braineez"
-Issues = "https://github.com/<you>/Braineez/issues"
+Homepage = "https://github.com/Twoj-Git/Braineez"
+Issues = "https://github.com/Twoj-Git/Braineez/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -91,10 +91,10 @@ def _draw_panel(ax, pet, extent, title, vmax, xlabel, mask=None,
         ax.imshow(overlay, extent=extent, origin="upper", aspect="equal",
                   interpolation="nearest")
         # crisp outline so the mask boundary stays readable on dark (high-uptake) pixels
-        x = (np.arange(w) + 0.5) * col_mm
-        y = (np.arange(h) + 0.5) * row_mm
-        ax.contour(x, y, mask[::-1].astype(float), levels=[0.5],
-                   colors=[color], linewidths=0.9)
+        # x = (np.arange(w) + 0.5) * col_mm
+        # y = (np.arange(h) + 0.5) * row_mm
+        # ax.contour(x, y, mask[::-1].astype(float), levels=[0.5],
+        #            colors=[color], linewidths=0.9)
 
     ax.set_xlim(extent[0], extent[1])
     ax.set_ylim(extent[2], extent[3])
@@ -111,7 +111,7 @@ def _draw_panel(ax, pet, extent, title, vmax, xlabel, mask=None,
 
 def plot_mips(views, spacing, alpha=0.35, mask_color=(1.0, 0.1, 0.1),
               pet_display_max=8.0, cmap="Greys",
-              fig_height=7.0, max_width=16.0, suptitle=None):
+              fig_height=10.0, max_width=16.0, suptitle=None):
     """
     views   : output of _get_views -> {'coronal': (pet2d, mask2d), 'sagittal': (...)}
     spacing : (sx, sy, sz) voxel size in mm along array axes (x, y, z) of the volume that was
@@ -133,7 +133,7 @@ def plot_mips(views, spacing, alpha=0.35, mask_color=(1.0, 0.1, 0.1),
     ratios = [(extents[v][1] - extents[v][0]) / z_mm for v, _ in panels]   # width / height
 
     # Figure size from physical proportions, capped to max_width (head-only FOVs are wide)
-    extra = 1.6 + 0.45 * (len(panels) - 1)          # y labels + colorbar + inter-panel gaps
+    extra = 2.0 + 0.45 * (len(panels) - 1)          # y labels + colorbar + inter-panel gaps
     h = fig_height
     if sum(ratios) * h + extra > max_width:
         h = (max_width - extra) / sum(ratios)

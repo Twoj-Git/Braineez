@@ -48,7 +48,7 @@ def build_transform() -> Compose:
         LoadImaged(keys=keys, image_only=False),
         EnsureChannelFirstd(keys=keys),
         # After RAS, the last array axis points towards the head (superior).
-        Orientationd(keys=keys, axcodes="RAS"),
+        Orientationd(keys=keys, axcodes="RAS", labels=(("L", "R"), ("P", "A"), ("I", "S"))),
     ]
     return Compose(t)
 

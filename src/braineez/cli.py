@@ -8,7 +8,7 @@ Every scan is a (PET, CT) pair. Pairs can be given as:
 
 Each PET / CT is a NIfTI file or a DICOM series folder. With --pet/--ct a folder
 may also be a root that is scanned recursively.
-The actual work is delegated to Modules.BrainSegmentor.BrainSegmentor via `process_job`.
+The actual work is delegated to BrainSegmentor.BrainSegmentor via `process_job`.
 """
 from __future__ import annotations
 import os
@@ -41,7 +41,8 @@ log = logging.getLogger("brainseg")
 RESULT_FILE = "result.json"
 SUMMARY_COLUMNS = ["ID", "PET_PATH", "CT_PATH", "QC_STATUS", "QC_SOURCE", "QC_FLAGS",
                    "QC_BRAIN", "BRAIN_CROPPED", "BRAIN_VOLUME",
-                   "SUV_MEAN_BRAIN", "TMTV", "ERROR"]
+                   "SUV_MEAN_BRAIN","ERROR"]
+
 
 
 # --------------------------------------------------------------------------- #
@@ -261,7 +262,7 @@ def process_job(job: Job, out_root: str, viz_root: str | None, params: dict, pha
     scan_out = Path(out_root) / job.id
     scan_out.mkdir(parents=True, exist_ok=True)
     try:
-        from BrainSegmentor import BrainSegmentor  # lazy: keeps parent light
+        from braineez.BrainSegmentor import BrainSegmentor  # lazy: keeps parent light
 
         ns = argparse.Namespace(
             input=(job.pet, job.ct),  # BrainSegmentor unpacks: PET, CT = args.input
@@ -398,6 +399,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+
+
+    from braineez.aesthetic.logo import print_logo
+    print_logo()
 
     if not (args.pet or args.ct or args.input or args.list_file):
         parser.error("provide PET/CT pairs via --pet/--ct, -i PET CT, and/or --list")

@@ -14,17 +14,16 @@ def segment_pet_brain(pet,dz_mm, thr, head_extent_mm, open_iter,vox_ml):
 
     crop = pet[:, :, z0:] > thr  # NaNs -> False
 
-    #Given a lesion mask, remove the volume segmented by the AI algorithm
-    # mask_crop = mask[:, :, z0:]>0
-    # crop = crop & ~mask_crop
 
     if not crop.any():
         raise ValueError(f"No voxel > {thr} in the head region (is the PET in SUV?)")
 
     st = ndi.generate_binary_structure(3, 2)
     seed = ndi.binary_opening(crop, st, iterations=open_iter) if open_iter else crop
+
+    #Empty Mask after binary opening, There is most likely no Brain region on the PET FOV.
     if not seed.any():
-        raise ValueError("Mask empty after opening")
+        return np.zeros(pet.shape, dtype=bool)
 
     # Largest component = brain (opening first cuts thin bridges to neck/glands)
     core = cc3d.largest_k(seed.astype(np.uint8), k=1, connectivity=26, return_N=False).astype(bool)

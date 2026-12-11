@@ -1,6 +1,10 @@
 # BRAINEEZ
+<p align="center"><img src="fig/Braineez Logo.png" alt="Description of image"  center width="400"></p>
 
-Braineez is a tool for the brain region segmentation on PET images. The package comes as a supplement on top of TotalSegmentator, to allow for crisper outlines, and enabling segmentation when PET and CT FOV volumes differ.
+Braineez is a tool for the brain region segmentation on [18F]-FDG PET images. The package comes as a supplement on top of TotalSegmentator, to allow for crisper outlines, and enabling segmentation when PET and CT FOV volumes differ.
+
+
+
 
 ## Installation
 
@@ -14,11 +18,22 @@ Example (Use your actual torch and cuda version via nvidia-smi // https://pytorc
 pip3 install torch torchvision
 ```
 
-### Step 2 - Install Braineez
+### Step 2 - Install Braineez (On PyPi test for now)
 
 ```bash
-pip install braineez
+pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ braineez 
 ```
+
+## How it works
+
+Braineez uses a dual branch PET/CT pipeline to segment images on both modalities respectively, and then combines them with quality control in mind, in order to ensure proper segmentation of the brain region.
+
+| Case | Description |
+|---|---|
+|PET and CT have the full FOV region | Given a QC pass of the PET, a PET only segmentation will be provided, as it yields the optimal contours|
+| Brain FOV is cropped on either scan |  PET and CT segmentations are combined to ensure a proper brain segmentation.|
+
+<img src="fig/Segmentation_Pipeline.png" alt="Description of image" style="property: value; property2: value2;">
 
 ## Usage
 
@@ -26,11 +41,12 @@ Braineez installs a `braineez` command (also available as `python -m braineez`).
 **Every scan needs both a PET and a CT image.** Each of them can be a NIfTI file (`.nii`, `.nii.gz`) or a DICOM series folder.
 
 ```bash
-braineez -i PET CT -o OUT_DIR [options]
 braineez --help
+braineez -i PET CT -o OUT_DIR [options]
+braineez -l LIST -o OUT_DIR -v OUT_DIR [options]
 ```
 
-> **Important:** the PET must be **SUV-normalised**. The `--threshold` is expressed in SUV.
+> **Important:** Dicom PET files in BQML will automatically be converted to  **SUV-normalised** volumes, given the proper dicom tags are present. Input nifti [18F]FDG-PET files must be **SUV-normalised**. The `--threshold` is expressed in SUV.
 
 ### Providing the inputs
 
@@ -42,11 +58,20 @@ At least one of the following forms is required. They can be combined, and all r
 | `--pet ... --ct ...` | Lists of PET and CT files, DICOM series folders, or root folders to scan. PET and CT are paired **by sorted order**, so both lists must have the same length. |
 | `-l, --list FILE` | Text file with one `pet,ct` pair per line (comma or tab separated, `#` for comments). |
 
+### Providing the output folder
+
+| Form | Description |
+|---|---|
+| `-o folder/` | Results will be generated in the folder directory. Due to varying folder name termination, a hash may be created and provided to match inputs and outputs. |
+| `-v folder/ -` | Optional figures/visualisations will be provided in the the folder/ directory. You can provide the same folder as the output. |
+
+
 **Single scan**
 
 ```bash
-braineez -i /data/pet.nii.gz /data/ct.nii.gz -o results/
+braineez -i /data/pet.nii.gz /data/ct.nii.gz -o results/ 
 ```
+> **Optional:** Providing -v 
 
 **Several explicit pairs** (NIfTI and DICOM can be mixed)
 

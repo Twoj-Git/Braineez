@@ -30,8 +30,18 @@ def BrainSegmentor(args):
     #PET BQML to SUV conversion if needed
     if os.path.isdir(PET):
         #get first slice of dicom
-        slice0 = os.path.join(PET,glob.glob(PET+'/*.dcm')[0])
-        ds = pydicom.dcmread(slice0)
+        slice0 = glob.glob(PET+'/*.dcm')
+        if slice0 : #IF A DCM FILE WAS FOUND
+            slice0 = os.path.join(PET,slice0[0])
+            ds = pydicom.dcmread(slice0)
+        else : 
+            try : 
+                slice0 = sorted(os.listdir(PET))[0]
+                ds = pydicom.dcmread(os.path.join(PET,slice0))
+            except:
+                raise AssertionError("Malformed Dicom file, couldn't read metadata")
+
+      
 
         if ds.Modality == "PT":
             #Extract metadata from the first dicom slice

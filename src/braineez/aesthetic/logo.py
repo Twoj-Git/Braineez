@@ -24,7 +24,7 @@ def print_html_logo(html):
 
     # Get background color from the <pre> element
     pre_style = pre.get("style", "")
-    background = "#1b1b1b"
+    background = "#1b1b1b00"
 
     for declaration in pre_style.split(";"):
         if ":" in declaration:
@@ -35,7 +35,7 @@ def print_html_logo(html):
     bg = background.lstrip("#")
     r, g, b = int(bg[0:2], 16), int(bg[2:4], 16), int(bg[4:6], 16)
 
-    background_ansi = f"\033[48;2;{r};{g};{b}m"
+    background_ansi = f"\033[1;31;49\033[0m"
     reset = "\033[0m"
 
     # Preserve the individual span colors

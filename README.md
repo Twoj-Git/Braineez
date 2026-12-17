@@ -8,20 +8,33 @@ Braineez is a tool for the brain region segmentation on [18F]-FDG PET images. Th
 
 ## Installation
 
-### Step 1 - Properly install PyTorch
 
-Braineez requires TotalSegmentator to run, make sure torch is properly installed on your machine and matches your CUDA version.
+### Step 1 - Create and activate a Python environment
 
-Example (Use your actual torch and cuda version via nvidia-smi // https://pytorch.org/get-started/locally/):
+Braineez requires Python>=3.12 and [TotalSegmentator](https://github.com/wasserth/TotalSegmentator) to run.
 
+Choose your preferred environment manager:
+
+**Option A - Conda**
 ```bash
-pip3 install torch torchvision
+conda create -n braineez python=3.12
+conda activate braineez
 ```
 
-### Step 2 - Install Braineez (On PyPi test for now)
+**Option B - uv**
+```bash
+uv venv --python 3.12
+source .venv/bin/activate
+```
+
+> **Important:** PyTorch 2.16 and later are currently not supported due to compatibility issues with MONAI (`torch.jit.interface`).
+>
+> Make sure to use PyTorch 2.15 or earlier, and select a PyTorch build compatible with your CUDA version.
+
+### Step 2 - Install Braineez
 
 ```bash
-pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ braineez 
+pip3 install braineez
 ```
 
 ## How it works
@@ -43,10 +56,10 @@ Braineez installs a `braineez` command (also available as `python -m braineez`).
 ```bash
 braineez --help
 braineez -i PET CT -o OUT_DIR [options]
-braineez -l LIST -o OUT_DIR -v OUT_DIR [options]
+braineez -l LIST -o OUT_DIR [options]
 ```
 
-> **Important:** Dicom PET files in BQML will automatically be converted to  **SUV-normalised** volumes, given the proper dicom tags are present. Input nifti [18F]FDG-PET files must be **SUV-normalised**. The `--threshold` is expressed in SUV.
+> **Important:** Dicom PET files in BQML will automatically be converted to  **SUV-normalised** volumes, given the proper dicom tags are present. Input nifti [18F]FDG-PET files must be **SUV-normalised**.
 
 ### Providing the inputs
 
@@ -56,14 +69,14 @@ At least one of the following forms is required. They can be combined, and all r
 |---|---|
 | `-i PET CT` | One explicit PET/CT pair. Repeat the option for several pairs. |
 | `--pet ... --ct ...` | Lists of PET and CT files, DICOM series folders, or root folders to scan. PET and CT are paired **by sorted order**, so both lists must have the same length. |
-| `-l, --list FILE` | Text file with one `pet,ct,[id]` pair per line. The id column in optional (comma or tab separated, `#` for comments). |
+| `-l, --list FILE` | Text file with one `pet,ct,[id]` pair/trio per line. The id column in optional and will create files with given id. (comma or tab separated files only accepted). |
 
 ### Providing the output folder
 
 | Form | Description |
 |---|---|
 | `-o folder/` | Results will be generated in the folder directory. Due to varying folder name termination, a hash may be created and provided to match inputs and outputs. |
-| `-v folder/ -` | Optional figures/visualisations will be provided in the the folder/ directory. You can provide the same folder as the output. |
+
 
 
 **Single scan**
@@ -71,7 +84,6 @@ At least one of the following forms is required. They can be combined, and all r
 ```bash
 braineez -i /data/pet.nii.gz /data/ct.nii.gz -o results/ 
 ```
-> **Optional:** Providing -v 
 
 **Several explicit pairs** (NIfTI and DICOM can be mixed)
 
@@ -88,12 +100,12 @@ braineez --pet /data/PET --ct /data/CT -o results/
 > PET and CT are matched by sorted order. Make sure both folders sort in the same patient order
 > (for example `sub-001`, `sub-002`, ... in both), and use `--dry-run` to check the pairs first.
 
-**Pair list**
+**List Mode**
 
 ```text
-# pet,ct
-/data/sub-001/pet.nii.gz,/data/sub-001/ct.nii.gz
-/data/sub-002/pet_dicom,/data/sub-002/ct_dicom
+# pet,ct,[id]
+/data/sub-001/pet.nii.gz,/data/sub-001/ct.nii.gz,patientA
+/data/sub-002/pet_dicom,/data/sub-002/ct_dicom,patientB
 ```
 
 ```bash
@@ -107,7 +119,6 @@ braineez -l pairs.txt -o results/
 | Option | Default | Description |
 |---|---|---|
 | `-o, --out` | *(required)* | Output directory. |
-| `-v, --viz_path` | `None` | Opt in: write visualisations to this folder. |
 
 **Segmentation parameters**
 
@@ -136,15 +147,18 @@ and only the missing or failed scans are processed. Changing a segmentation para
 invalidates earlier results, so those scans are processed again.
 
 ```bash
-braineez --pet /data/PET --ct /data/CT -o results/ -w 4 --resume
+braineez --pet /data/PET --ct /data/CT -o results/ -w 2 --resume
 ```
 
 ### Outputs
 
 ```text
 results/
-├── <scan_id>/               # masks (and result.json) for each scan
-├── radiomics_summary.csv    # one row per scan
+├── <scan_id>/   # masks (and result.json) for each scan
+      ├── brain_seg.nii.gz  # Nifti of the brain mask segmentation
+      ├── figure.png # Visualisation
+      └── result.json # Individual result file   
+├── radiomics_summary.csv    # Summary of the run, one row per scan
 └── run.log
 ```
 
@@ -155,8 +169,6 @@ results/
 | `ID`, `PET_PATH` | Scan identifier and input path. |
 | `BRAIN_VOLUME` | Brain volume (ml). |
 | `SUV_MEAN_BRAIN` | Mean SUV inside the brain mask. |
-| `TMTV` | Total metabolic tumour volume of the lesion mask (ml), 0 if none. |
-| `DMAX` | Maximum distance between lesions. |
 | `BRAIN_CROPPED` | `True` if the brain mask touches the PET field-of-view border. |
 | `QC_BRAIN` | `True` if the scan needs a visual check (empty or cropped brain, or volume outside the plausible range). |
 | `ERROR` | Error message if the scan failed. |

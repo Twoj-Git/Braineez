@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "braineez"
-version = "0.2.8"
+version = "0.3.2"
 description = "Automatic brain segmentation and QC on PET images (thresholding + morphology)."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"         
@@ -20,6 +20,7 @@ classifiers = [
 
 # torch/torchvision are deliberately absent: 
 dependencies = [
+    "torch<=2.15",
     "TotalSegmentator<3", 
     "connected-components-3d>=4.0",
     "matplotlib>=3.8",

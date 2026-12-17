@@ -10,6 +10,7 @@ from .QC_PETvsCT import merge_brain_masks, QCConfig
 from torch import from_numpy
 import pydicom 
 import os,glob
+import re
 
 def BrainSegmentor(args):
     
@@ -26,13 +27,12 @@ def BrainSegmentor(args):
     dz = float(np.linalg.norm(affine[:3, 2]))
     vox_ml = abs(np.linalg.det(affine[:3, :3])) / 1000.0
     spacing = np.linalg.norm(img.affine[:3, :3], axis=0)
-
-    #PET BQML to SUV conversion if needed
+   
     if os.path.isdir(PET):
+        
         #get first slice of dicom
-        slice0 = os.path.join(PET,glob.glob(PET+'/*.dcm')[0])
-        ds = pydicom.dcmread(slice0)
-
+        ds = read_first_dicom(PET,modality='PT')
+    
         if ds.Modality == "PT":
             #Extract metadata from the first dicom slice
             suv_metadata = extract_suv_metadata(ds)

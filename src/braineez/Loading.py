@@ -30,7 +30,7 @@ import glob
 import numpy as np
 import pydicom 
 import os 
-
+import re
 import warnings
 
 # Suppress specific UserWarnings or DeprecationWarnings from MONAI/NiBabel
@@ -53,3 +53,37 @@ def build_transform() -> Compose:
     return Compose(t)
 
 
+
+_NSRE = re.compile(r"(\d+)")
+
+
+def natural_sort_key(s: str):
+    return [int(t) if t.isdigit() else t.lower() for t in _NSRE.split(s)]
+
+
+def read_first_dicom(folder: str, modality: str | None = None) -> pydicom.Dataset:
+    """Return the header of the first valid DICOM image file in `folder`.
+
+    Works whatever the file extension is (.dcm, .DCM, .IMA, none, ...) and ignores
+    non-DICOM files (txt, json, .DS_Store, ...), sub-folders and DICOMDIR.
+    Pixel data is not loaded, so this is fast even on large series.
+
+    modality: if given (e.g. "PT"), skip valid DICOM files of another modality,
+              useful when several series share the same folder.
+    """
+    for name in sorted(os.listdir(folder), key=natural_sort_key):
+        path = os.path.join(folder, name)
+        if name.startswith(".") or name.upper() == "DICOMDIR" or not os.path.isfile(path):
+            continue
+        try:
+            # force=False (default): files without the 'DICM' marker raise InvalidDicomError
+            ds = pydicom.dcmread(path, stop_before_pixels=True)
+        except Exception:  # probing arbitrary files: unreadable/non-DICOM -> try the next one
+            continue
+        if "Modality" not in ds:  # not an image object (e.g. structured report, directory record)
+            continue
+        if modality is not None and ds.Modality != modality:
+            continue
+        return ds
+    what = f"{modality} " if modality else ""
+    raise AssertionError(f"No readable {what}DICOM file found in {folder}")

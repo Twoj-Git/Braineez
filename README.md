@@ -56,7 +56,7 @@ At least one of the following forms is required. They can be combined, and all r
 |---|---|
 | `-i PET CT` | One explicit PET/CT pair. Repeat the option for several pairs. |
 | `--pet ... --ct ...` | Lists of PET and CT files, DICOM series folders, or root folders to scan. PET and CT are paired **by sorted order**, so both lists must have the same length. |
-| `-l, --list FILE` | Text file with one `pet,ct` pair per line (comma or tab separated, `#` for comments). |
+| `-l, --list FILE` | Text file with one `pet,ct,[id]` pair per line. The id column in optional (comma or tab separated, `#` for comments). |
 
 ### Providing the output folder
 

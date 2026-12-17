@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: braineez
-Version: 0.2.6
+Version: 0.2.8
 Summary: Automatic brain segmentation and QC on PET images (thresholding + morphology).
 Author-email: Gautier Henique <gautier.henique@curie.fr>
 License-Expression: MIT
@@ -88,7 +88,7 @@ At least one of the following forms is required. They can be combined, and all r
 |---|---|
 | `-i PET CT` | One explicit PET/CT pair. Repeat the option for several pairs. |
 | `--pet ... --ct ...` | Lists of PET and CT files, DICOM series folders, or root folders to scan. PET and CT are paired **by sorted order**, so both lists must have the same length. |
-| `-l, --list FILE` | Text file with one `pet,ct` pair per line (comma or tab separated, `#` for comments). |
+| `-l, --list FILE` | Text file with one `pet,ct,[id]` pair per line. The id column in optional (comma or tab separated, `#` for comments). |
 
 ### Providing the output folder
 

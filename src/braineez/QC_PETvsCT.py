@@ -27,6 +27,8 @@ class QCConfig:
     top_slices: int = 5              # a mask "touches top" if it is present in the last N slices
     heart_overlap_frac: float = 0.05  # PET mask overlapping heart > 5% -> PET is wrong
     min_dice_common_fov: float = 0.5  # CT/PET agreement inside the common FOV
+    same_fov_min_dice: float = 0.30           # DSC below this => PET and CT aren't the same object
+    same_fov_max_vol_rel_diff: float = 0.20   # |V_pet - V_ct| / V_ct above this => keep CT
 
 
 @dataclass
@@ -178,13 +180,33 @@ def merge_brain_masks(pet_mask_img, totalseg_img, cfg: QCConfig = QCConfig()) ->
         if m["ct_brain_outside_pet_grid_frac"] > 0.01:
             flags.append("CT_BRAIN_CLIPPED_BY_PET_GRID")
 
+        # (d) SAME FOV: the CT is a reliable reference for *where* the brain is, so
+        #     check that the PET mask is the same object, and of a similar size.
+        same_fov = (not fov_differs) and ct_sees_pet_mask
+        m["same_fov"] = same_fov
+        m["ct_on_pet_ml"] = float(ct_on_pet.sum() * _vox_ml(pet_mask_img))
+        if same_fov and m["ct_on_pet_ml"] >= cfg.min_brain_ml:   # CT mask must actually exist on the PET grid
+            # (d1) overlap: low DSC => PET segmented something else (shoulder uptake, lesions)
+            dsc_same = _dice(pet, ct_on_pet)
+            m["dice_same_fov"] = dsc_same
+            if dsc_same < cfg.same_fov_min_dice:
+                flags.append("PET_CT_DISJOINT_SAME_FOV")
+                pet_bad = True
+            else:
+                # (d2) same object but very different size => trust the CT
+                rel = abs(m["pet_ml"] - m["ct_on_pet_ml"]) / m["ct_on_pet_ml"]
+                m["vol_rel_diff_same_fov"] = rel
+                if rel > cfg.same_fov_max_vol_rel_diff:
+                    flags.append("VOLUME_MISMATCH_SAME_FOV")
+                    pet_bad = True
+
+        # ---- decision -----------------------------------------------------
         if pet_bad:
             mask, source = ct_on_pet, "ct_only"      # trust the CT model
+        elif not pet_top:
+            mask, source = pet, "pet_only"
         else:
-            if  m["pet_top_cropped"]==False:
-                mask, source = pet , "pet_only"
-            else :
-                mask, source = pet | ct_on_pet, "union"
+            mask, source = pet | ct_on_pet, "union"
 
     # ---- Final sanity -------------------------------------------------------
     final_ml = float(mask.sum() * _vox_ml(pet_mask_img))

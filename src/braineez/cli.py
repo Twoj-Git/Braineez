@@ -148,27 +148,39 @@ def _resolve_many(items: Iterable[str], exclude: Path | None) -> list[tuple[Path
     return sorted(found.items())
 
 
-def _read_list_pairs(list_file: str) -> list[tuple[str, str]]:
-    """Lines of 'pet,ct' (or tab separated). '#' starts a comment."""
-    pairs = []
+def _valid_id(s: str) -> bool:
+    """IDs become output folder names: no path separators, no '.'/'..'."""
+    return s not in {".", ".."} and not any(c in s for c in "/\\")
+
+
+def _read_list_pairs(list_file: str) -> list[tuple[str, str, str | None]]:
+    """Lines of 'pet,ct' or 'pet,ct,id' (comma or tab separated). '#' starts a comment."""
+    entries = []
     with open(list_file) as f:
         for n, ln in enumerate(f, 1):
             ln = ln.strip()
             if not ln or ln.startswith("#"):
                 continue
-            parts = [s.strip().strip('"\'') for s in (ln.split("\t") if "\t" in ln else ln.split(","))]
-            parts = [s for s in parts if s]
-            if len(parts) != 2:
-                log.warning("%s line %d: expected 'pet,ct', got %d field(s) -> skipped", list_file, n, len(parts))
+            raw = ln.split("\t") if "\t" in ln else ln.split(",")
+            parts = [s.strip().strip('"\'') for s in raw]
+            while parts and not parts[-1]:  # tolerate trailing separators
+                parts.pop()
+            if len(parts) not in (2, 3) or not all(parts):
+                log.warning("%s line %d: expected 'pet,ct' or 'pet,ct,id' -> skipped", list_file, n)
                 continue
-            pairs.append((parts[0], parts[1]))
-    return pairs
+            if len(parts) == 3 and not _valid_id(parts[2]):
+                log.warning("%s line %d: invalid ID %r (no '/' or '\\' allowed) -> skipped",
+                            list_file, n, parts[2])
+                continue
+            entries.append((parts[0], parts[1], parts[2] if len(parts) == 3 else None))
+    return entries
 
 
 def discover(pet_args: list[str], ct_args: list[str], pair_args: list[list[str]],
              list_file: str | None, exclude: Path | None) -> list[Job]:
     """Resolve every accepted input form into a flat, de-duplicated list of PET/CT jobs."""
     pairs: dict[tuple[Path, Path], tuple[str, str]] = {}  # (pet, ct) -> (pet_kind, ct_kind)
+    custom_ids: dict[tuple[Path, Path], str] = {}         # (pet, ct) -> user-given ID (list mode)
 
     # 1) --pet / --ct : pair by sorted order
     if pet_args or ct_args:
@@ -181,11 +193,11 @@ def discover(pet_args: list[str], ct_args: list[str], pair_args: list[list[str]]
             log.info("Paired  PET %s  <->  CT %s", pp.name, cp.name)
             pairs[(pp, cp)] = (pk, ck)
 
-    # 2) --input PET CT ... and 3) --list
-    explicit = [tuple(p) for p in (pair_args or [])]
+    # 2) --input PET CT ... and 3) --list (optionally with a custom ID)
+    explicit: list[tuple[str, str, str | None]] = [(p[0], p[1], None) for p in (pair_args or [])]
     if list_file:
         explicit += _read_list_pairs(list_file)
-    for pet_s, ct_s in explicit:
+    for pet_s, ct_s, cid in explicit:
         try:
             pp, pk = _resolve_one(pet_s, exclude)
             cp, ck = _resolve_one(ct_s, exclude)
@@ -193,24 +205,39 @@ def discover(pet_args: list[str], ct_args: list[str], pair_args: list[list[str]]
             log.warning("Pair skipped (%s | %s): %s", pet_s, ct_s, e)
             continue
         pairs[(pp, cp)] = (pk, ck)
+        if cid is not None:
+            if custom_ids.setdefault((pp, cp), cid) != cid:
+                log.warning("Pair %s | %s listed with several IDs; keeping %r", pp.name, cp.name,
+                            custom_ids[(pp, cp)])
+
+    # Custom IDs must be unique, otherwise two scans would write into the same folder
+    seen: dict[str, tuple[Path, Path]] = {}
+    for key, cid in custom_ids.items():
+        if cid in seen:
+            raise ValueError(f"ID {cid!r} is assigned to more than one PET/CT pair "
+                             f"({seen[cid][0].name} and {key[0].name})")
+        seen[cid] = key
 
     # Readable, unique IDs from the PET name (hash suffix only on collision)
     def base(pp: Path, pk: str) -> str:
         return _strip_ext(pp.name) if pk == "nifti" else pp.name
 
     counts: dict[str, int] = {}
-    for (pp, _), (pk, _) in pairs.items():
-        b = base(pp, pk)
-        counts[b] = counts.get(b, 0) + 1
+    for key, (pk, _) in pairs.items():
+        if key not in custom_ids:
+            b = base(key[0], pk)
+            counts[b] = counts.get(b, 0) + 1
+    reserved = set(custom_ids.values())  # auto IDs must not steal a user-given ID
 
     jobs = []
     for (pp, cp), (pk, ck) in sorted(pairs.items()):
-        jid = base(pp, pk)
-        if counts[jid] > 1:
-            jid = f"{jid}_{hashlib.sha1(f'{pp}|{cp}'.encode()).hexdigest()[:6]}"
+        jid = custom_ids.get((pp, cp))
+        if jid is None:
+            jid = base(pp, pk)
+            if counts[jid] > 1 or jid in reserved:
+                jid = f"{jid}_{hashlib.sha1(f'{pp}|{cp}'.encode()).hexdigest()[:6]}"
         jobs.append(Job(id=jid, pet=str(pp), ct=str(cp), pet_kind=pk, ct_kind=ck))
     return jobs
-
 
 # --------------------------------------------------------------------------- #
 # Resume bookkeeping
@@ -257,7 +284,7 @@ def _init_worker(threads: int) -> None:
         os.environ[var] = str(threads)
 
 
-def process_job(job: Job, out_root: str, viz_root: str | None, params: dict, phash: str) -> dict:
+def process_job(job: Job, out_root: str, params: dict, phash: str) -> dict:
     t0 = time.time()
     scan_out = Path(out_root) / job.id
     scan_out.mkdir(parents=True, exist_ok=True)
@@ -267,7 +294,7 @@ def process_job(job: Job, out_root: str, viz_root: str | None, params: dict, pha
         ns = argparse.Namespace(
             input=(job.pet, job.ct),  # BrainSegmentor unpacks: PET, CT = args.input
             out=str(scan_out),
-            viz_path=str(Path(viz_root) / job.id) if viz_root else None,
+            viz_path=str(scan_out),
             **params,
         )
         radiomics = BrainSegmentor(ns)  # big arrays dropped here, never pickled back
@@ -299,7 +326,7 @@ def run_jobs(todo: list[Job], args, params: dict, phash: str) -> Iterator[tuple[
     out_root = Path(args.out)
     if args.workers <= 1:  # in-process: easy debugging
         for j in todo:
-            yield j, process_job(j, args.out, args.viz_path, params, phash)
+            yield j, process_job(j, args.out, params, phash)
         return
 
     ex = ProcessPoolExecutor(
@@ -310,7 +337,7 @@ def run_jobs(todo: list[Job], args, params: dict, phash: str) -> Iterator[tuple[
         **({"max_tasks_per_child": args.recycle} if args.recycle else {}),
     )
     try:
-        futures = {ex.submit(process_job, j, args.out, args.viz_path, params, phash): j for j in todo}
+        futures = {ex.submit(process_job, j, args.out, params, phash): j for j in todo}
         for fut in as_completed(futures):
             job = futures[fut]
             try:
@@ -376,9 +403,9 @@ def build_parser() -> argparse.ArgumentParser:
     g_in.add_argument("-i", "--input", nargs=2, action="append", default=[], metavar=("PET", "CT"),
                       help="One explicit PET/CT pair; repeat for several: -i pet1 ct1 -i pet2 ct2")
     g_in.add_argument("-l", "--list", dest="list_file", default=None,
-                      help="Text file with one 'pet,ct' pair per line (comma or tab separated, # for comments)")
+                      help="Text file with one 'pet,ct' or 'pet,ct,id' line per pair (comma or tab "
+                           "separated, # for comments). With 3 columns, the 3rd is used as the scan ID")
     p.add_argument("-o", "--out", required=True, help="Output directory")
-    p.add_argument("-v", "--viz_path", default=None, help="Opt in: write visualizations to this folder")
 
     g = p.add_argument_group("segmentation parameters")
     g.add_argument("-thr", "--threshold", type=float, default=2.5, help="SUV lower bound for brain")

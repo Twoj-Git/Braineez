@@ -45,7 +45,7 @@ warnings.filterwarnings("ignore", category=DeprecationWarning, module="monai")
 def build_transform() -> Compose:
     keys = ["Image"]
     t = [
-        LoadImaged(keys=keys, image_only=False,force=True),
+        LoadImaged(keys=keys, image_only=False),
         EnsureChannelFirstd(keys=keys),
         # After RAS, the last array axis points towards the head (superior).
         Orientationd(keys=keys, axcodes="RAS", labels=(("L", "R"), ("P", "A"), ("I", "S"))),
